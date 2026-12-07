@@ -75,3 +75,16 @@ dots. I first blamed the new realism features and wrote a list of guesses before
 **Instead:** have each GPU thread reserve all of its output with one atomic, then write at
 offsets. When a GPU build looks wrong, read the buffers back and check them against the
 known-good CPU version (counts per stage, then topology) before guessing at causes.
+
+## Wrote TSL that runs but doesn't type-check — 2026-12-07
+
+The snow demo worked in the dev server (Vite doesn't type-check), but `pnpm build` on Netlify
+failed with 33 errors. `@types/three` (0.184) trails `three` (0.186). Atomics return an
+operator-less `AtomicFunctionNode`, `storage()` has no `'int'` overload, `Loop` rejects
+`name`, the `materialColor` accessors have no node type, `UniformNode` takes two type
+arguments, and tweakpane's params need a type alias, not an interface.
+
+**Instead:** when writing TSL, check the `.d.ts` of each less common helper before using it
+(gpgpu, storage, Loop, material accessors). Where the typings are too narrow, go through the
+typed shims in `snow/tsl-shims.ts` instead of casting inline. Remember that `pnpm dev`
+proves nothing about the build.

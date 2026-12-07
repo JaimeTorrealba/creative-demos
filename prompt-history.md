@@ -21,3 +21,7 @@
 - THREE.WebGPURenderer: Uncaptured WebGPU GPUValidationError: [Buffer (unlabeled)] usage (BufferUsage::(CopySrc|CopyDst|Vertex|Storage)) doesn't include BufferUsage::Index. (SetIndexBuffer while encoding renderContext_0)
 - But that last change (not the error fix) destroy the snow. now looks very bad, is filled with holes. Why??
 - Open a chrome instance.... and check looks very bad, and before it didn't look like that. It has to be one of the realistic changes I guess
+
+## Snow demo: fix Netlify build type errors — 2026-12-07 10:20
+
+- I got plenty of errors... (Netlify `pnpm build` log: 33 TypeScript errors in the snow demo — UniformNode generics, MaterialNode.mul, storage(), atomics, Loop names, tweakpane SliderSpec, getClearColor)

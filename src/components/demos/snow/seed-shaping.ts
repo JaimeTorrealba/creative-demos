@@ -27,7 +27,7 @@ export interface ShapingContext {
   grid: SnowGrid
   fallMap: SkyMap
   topMap: SkyMap
-  windToward: UniformNode<Vector3>
+  windToward: UniformNode<'vec3', Vector3>
 }
 
 /** Snow holds on slopes below the angle of repose and slides off steeper ones. */

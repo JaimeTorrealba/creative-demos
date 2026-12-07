@@ -30,7 +30,7 @@ const isInsideMap = (mapUv: Node<'vec2'>) =>
     .and(mapUv.y.lessThan(1))
 
 // Explicit level 0: compute shaders have no derivatives to pick a mipmap with.
-const firstHitAt = (map: SkyMap, mapUv: Node<'vec2'>) => texture(map.texture, mapUv).level(0).r
+const firstHitAt = (map: SkyMap, mapUv: Node<'vec2'>) => texture(map.texture, mapUv, 0).r
 
 /**
  * Fraction of falling flakes that reach this point (Fearing's "exposure"), 0..1. Several taps

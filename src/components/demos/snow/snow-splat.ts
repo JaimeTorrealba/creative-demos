@@ -1,6 +1,5 @@
 import {
   atomicAdd,
-  atomicLoad,
   atomicStore,
   ceil,
   clamp,
@@ -12,7 +11,6 @@ import {
   If,
   instanceIndex,
   int,
-  Loop,
   Return,
   smoothstep,
   storage,
@@ -23,6 +21,7 @@ import type { Node } from 'three/webgpu'
 import { shapeSeed, type ShapingContext } from './seed-shaping'
 import { FIXED_POINT_SCALE, MAX_CELLS, type SnowGrid } from './snow-grid'
 import type { SurfaceSamples } from './surface-samples'
+import { atomicLoadUint, loopInclusive } from './tsl-shims'
 
 // How far below its surface a blob still counts, as a fraction of its radius. The body has
 // to dip into the model to stay attached; any deeper and it would poke out under thin
@@ -57,7 +56,7 @@ export const createFieldPasses = (grid: SnowGrid) => {
     If(instanceIndex.greaterThanEqual(cellCount), () => {
       Return()
     })
-    const sum = atomicLoad(sums.element(instanceIndex))
+    const sum = atomicLoadUint(sums.element(instanceIndex))
     values.element(instanceIndex).assign(sum.toFloat().div(FIXED_POINT_SCALE))
   })().compute(MAX_CELLS)
 
@@ -122,9 +121,9 @@ export const createSplatPass = (
     const ys = cellRange(centre.y, radius, origin.y, cellSize, size.y)
     const zs = cellRange(centre.z, radius, origin.z, cellSize, size.z)
 
-    Loop({ start: zs.first, end: zs.last, type: 'int', condition: '<=', name: 'cz' }, ({ cz }) => {
-      Loop({ start: ys.first, end: ys.last, type: 'int', condition: '<=', name: 'cy' }, ({ cy }) => {
-        Loop({ start: xs.first, end: xs.last, type: 'int', condition: '<=', name: 'cx' }, ({ cx }) => {
+    loopInclusive('cz', zs.first, zs.last, (cz) => {
+      loopInclusive('cy', ys.first, ys.last, (cy) => {
+        loopInclusive('cx', xs.first, xs.last, (cx) => {
           const point = origin.add(vec3(cx, cy, cz).mul(cellSize))
           const offset = point.sub(centre)
           const distanceSquared = dot(offset, offset)

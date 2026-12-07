@@ -3,8 +3,9 @@ import type { FolderApi } from 'tweakpane'
 import type { SnowfallSettings } from './snow-settings'
 import type { SnowUniforms } from './snow-uniforms'
 
-/** One slider's label and range. */
-interface SliderSpec {
+/** One slider's label and range. A type alias, not an interface, so it fits tweakpane's
+ * index-signature params. */
+type SliderSpec = {
   label: string
   min: number
   max: number

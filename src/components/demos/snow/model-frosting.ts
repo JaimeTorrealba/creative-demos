@@ -32,6 +32,10 @@ const WET_DARKENING = 0.5
 const WET_GLOSS = 0.35
 const POWDER_ROUGHNESS = 0.85
 
+// The material accessors are typed without a node type, so they come without operators.
+const baseColor = materialColor as unknown as Node<'vec3'>
+const baseRoughness = materialRoughness as unknown as Node<'float'>
+
 /**
  * Powder on surfaces too steep to hold a layer: anything facing roughly up, plus walls the
  * slanted snowfall is driven against. Only where flakes reach (the same sky map as the
@@ -82,16 +86,16 @@ const wetBand = (settings: SnowfallSettings, build: SnowBuild) => {
 const frostMaterial = (
   material: Material,
   renderer: WebGPURenderer,
-  nodes: { dust: Node<'float'>; wet: Node<'float'>; snowColor: UniformNode<Color> }
+  nodes: { dust: Node<'float'>; wet: Node<'float'>; snowColor: UniformNode<'color', Color> }
 ) => {
   const frosted = renderer.library.fromMaterial(material)
   if (!frosted || !('colorNode' in frosted)) return material
 
-  const wetColor = materialColor.mul(mix(float(1), float(WET_DARKENING), nodes.wet))
+  const wetColor = baseColor.mul(mix(float(1), float(WET_DARKENING), nodes.wet))
   frosted.colorNode = mix(wetColor, nodes.snowColor, nodes.dust)
 
   if ('roughnessNode' in frosted) {
-    const wetRoughness = materialRoughness.mul(mix(float(1), float(WET_GLOSS), nodes.wet))
+    const wetRoughness = baseRoughness.mul(mix(float(1), float(WET_GLOSS), nodes.wet))
     frosted.roughnessNode = mix(wetRoughness, float(POWDER_ROUGHNESS), nodes.dust)
   }
 
@@ -110,7 +114,7 @@ export const frostModel = (
   renderer: WebGPURenderer,
   build: SnowBuild,
   settings: SnowfallSettings,
-  snowColor: UniformNode<Color>
+  snowColor: UniformNode<'color', Color>
 ) => {
   const wet = wetBand(settings, build)
   const nodes = { dust: dustCover(settings, build).mul(float(1).sub(wet)), wet, snowColor }

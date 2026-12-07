@@ -17,6 +17,8 @@ export const OCCLUDER_LAYER = 3
 // 2048 texels across a ~6 m map is about 3 mm each.
 const MAP_SIZE = 2048
 
+type ClearColorTarget = Parameters<WebGPURenderer['getClearColor']>[0]
+
 const createSkyMapUniforms = () => ({
   viewProjection: uniform(new Matrix4()),
   center: uniform(new Vector3()),
@@ -82,7 +84,8 @@ export const createSkyMap = () => {
     const previousBackground = scene.background
     const previousOverride = scene.overrideMaterial
     const previousTarget = renderer.getRenderTarget()
-    const previousClearColor = renderer.getClearColor(new Color())
+    // getClearColor() is typed for a Color4 but only copies r, g and b into the target.
+    const previousClearColor = renderer.getClearColor(new Color() as ClearColorTarget)
     const previousClearAlpha = renderer.getClearAlpha()
 
     scene.background = null

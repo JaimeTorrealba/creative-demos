@@ -1,8 +1,6 @@
 import { BufferGeometry } from 'three'
 import {
   abs,
-  atomicAdd,
-  atomicLoad,
   atomicStore,
   clamp,
   float,
@@ -22,6 +20,7 @@ import {
 import { IndirectStorageBufferAttribute, StorageBufferAttribute, type Node } from 'three/webgpu'
 import { MAX_CELLS, type SnowGrid } from './snow-grid'
 import { cellIndexOf } from './snow-splat'
+import { atomicAddUint, atomicLoadUint, createIntStorage } from './tsl-shims'
 
 // Room for the snow mesh. Typical snow uses a few percent of it.
 const MAX_VERTICES = 750_000
@@ -83,7 +82,7 @@ export const createSnowMesher = (grid: SnowGrid) => {
   const positions = storage(buffers.positions, 'vec4', MAX_VERTICES)
   const normals = storage(buffers.normals, 'vec4', MAX_VERTICES)
   const indices = storage(buffers.indices, 'uint', MAX_INDICES)
-  const cellVertices = storage(buffers.cellVertices, 'int', MAX_CELLS)
+  const cellVertices = createIntStorage(buffers.cellVertices, MAX_CELLS)
   const counters = storage(buffers.counters, 'uint', 2).toAtomic()
   const drawArguments = storage(buffers.drawArguments, 'uint', 5)
   const { origin, cellSize, size, cellCount, threshold } = grid.uniforms
@@ -133,14 +132,14 @@ export const createSnowMesher = (grid: SnowGrid) => {
     }
 
     // Density rises into the snow, so the outward normal is down its gradient.
-    const sumOf = (indicesOf: number[]) => indicesOf.reduce((sum, i) => sum.add(corner[i]), float(0))
+    const sumOf = (indicesOf: number[]) => indicesOf.reduce<Node<'float'>>((sum, i) => sum.add(corner[i]), float(0))
     const gradient = vec3(
       sumOf([1, 3, 5, 7]).sub(sumOf([0, 2, 4, 6])),
       sumOf([2, 3, 6, 7]).sub(sumOf([0, 1, 4, 5])),
       sumOf([4, 5, 6, 7]).sub(sumOf([0, 1, 2, 3]))
     )
 
-    const slot = atomicAdd(counters.element(0), uint(1))
+    const slot = atomicAddUint(counters.element(0), uint(1))
     If(slot.lessThan(uint(MAX_VERTICES)), () => {
       const local = crossingSum.div(crossings)
       positions.element(slot).assign(vec4(origin.add(vec3(x, y, z).add(local).mul(cellSize)), 1))
@@ -162,7 +161,7 @@ export const createSnowMesher = (grid: SnowGrid) => {
     const d = cellVertices.element(index.sub(v)).toVar()
     const highInside = values.element(index.add(strides[axis])).greaterThan(threshold)
     const isNeeded = lowInside
-      .notEqual(highInside)
+      .xor(highInside)
       .and(a.greaterThanEqual(0))
       .and(b.greaterThanEqual(0))
       .and(c.greaterThanEqual(0))
@@ -209,7 +208,7 @@ export const createSnowMesher = (grid: SnowGrid) => {
       Return()
     })
 
-    const first = atomicAdd(counters.element(1), indexCount)
+    const first = atomicAddUint(counters.element(1), indexCount)
     If(first.add(indexCount).greaterThan(uint(MAX_INDICES)), () => {
       Return()
     })
@@ -226,7 +225,7 @@ export const createSnowMesher = (grid: SnowGrid) => {
   })().compute(MAX_CELLS)
 
   const handIndexCountToDraw = Fn(() => {
-    drawArguments.element(0).assign(min(atomicLoad(counters.element(1)), uint(MAX_INDICES)))
+    drawArguments.element(0).assign(min(atomicLoadUint(counters.element(1)), uint(MAX_INDICES)))
     drawArguments.element(1).assign(uint(1))
   })().compute(1)
 
