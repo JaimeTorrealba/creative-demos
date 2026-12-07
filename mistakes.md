@@ -82,7 +82,8 @@ The snow demo worked in the dev server (Vite doesn't type-check), but `pnpm buil
 failed with 33 errors. `@types/three` (0.184) trails `three` (0.186). Atomics return an
 operator-less `AtomicFunctionNode`, `storage()` has no `'int'` overload, `Loop` rejects
 `name`, the `materialColor` accessors have no node type, `UniformNode` takes two type
-arguments, and tweakpane's params need a type alias, not an interface.
+arguments, `min()`/`max()` are typed for floats only (use `select` for int/uint), and
+tweakpane's params need a type alias, not an interface. My first fix missed the `min()` one.
 
 **Instead:** when writing TSL, check the `.d.ts` of each less common helper before using it
 (gpgpu, storage, Loop, material accessors). Where the typings are too narrow, go through the

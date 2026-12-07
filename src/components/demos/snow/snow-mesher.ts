@@ -8,7 +8,6 @@ import {
   If,
   instanceIndex,
   int,
-  min,
   normalize,
   Return,
   select,
@@ -225,7 +224,10 @@ export const createSnowMesher = (grid: SnowGrid) => {
   })().compute(MAX_CELLS)
 
   const handIndexCountToDraw = Fn(() => {
-    drawArguments.element(0).assign(min(atomicLoadUint(counters.element(1)), uint(MAX_INDICES)))
+    // select, not min: min() is only typed for floats. The cap is the same.
+    const indicesUsed = atomicLoadUint(counters.element(1)).toVar()
+    const cap = uint(MAX_INDICES)
+    drawArguments.element(0).assign(select(indicesUsed.lessThan(cap), indicesUsed, cap))
     drawArguments.element(1).assign(uint(1))
   })().compute(1)
 

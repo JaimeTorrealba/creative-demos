@@ -25,3 +25,4 @@
 ## Snow demo: fix Netlify build type errors — 2026-12-07 10:20
 
 - I got plenty of errors... (Netlify `pnpm build` log: 33 TypeScript errors in the snow demo — UniformNode generics, MaterialNode.mul, storage(), atomics, Loop names, tweakpane SliderSpec, getClearColor)
+- (Netlify build log: 1 remaining error — snow-mesher.ts:228 `min()` not typed for uint)
