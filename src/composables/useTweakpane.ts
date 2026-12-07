@@ -11,9 +11,11 @@ const DEBUG_HASH = '#debug'
  */
 let root: Pane | null = null
 let folderCount = 0
+// Folders whose controls are the demo's main UI rather than debug tooling.
+let alwaysVisibleCount = 0
 
 const syncVisibility = () => {
-  if (root) root.hidden = window.location.hash !== DEBUG_HASH
+  if (root) root.hidden = alwaysVisibleCount === 0 && window.location.hash !== DEBUG_HASH
 }
 
 const acquireRoot = () => {
@@ -38,18 +40,27 @@ const releaseRoot = () => {
   root = null
 }
 
+interface TweakpaneOptions {
+  // Show the pane without `#debug`, for demos whose controls are the point of the demo.
+  alwaysVisible?: boolean
+}
+
 /**
  * A Tweakpane folder scoped to the calling component, on a pane visible only while the URL
- * carries the `#debug` hash.
+ * carries the `#debug` hash — unless a caller asks for `alwaysVisible`.
  *
  * The pane is built and then hidden rather than built on demand, so toggling the hash takes
  * effect immediately — changing a hash does not reload the page.
  */
-export function useTweakpane(title: string): FolderApi {
+export function useTweakpane(title: string, options: TweakpaneOptions = {}): FolderApi {
   const folder = acquireRoot().addFolder({ title })
+  if (options.alwaysVisible) alwaysVisibleCount++
+  syncVisibility()
 
   onUnmounted(() => {
     folder.dispose()
+    if (options.alwaysVisible) alwaysVisibleCount--
+    syncVisibility()
     releaseRoot()
   })
 

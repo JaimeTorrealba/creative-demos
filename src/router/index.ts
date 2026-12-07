@@ -20,6 +20,11 @@ const router = createRouter({
       component: () => import('../views/HairMeshView.vue')
     },
     {
+      path: '/snow',
+      name: 'snow',
+      component: () => import('../views/SnowView.vue')
+    },
+    {
       path: '/:pathMatch(.*)*',
       name: 'not-found',
       component: () => import('../views/NotFoundView.vue')
